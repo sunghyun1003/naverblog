@@ -37,7 +37,7 @@ test("DB가 항목 순서를 바꿔도 V1/V2 전송은 유지하고 실제 변�
 test("제목 중복 없이 원문·3줄 요약·FAQ·링크·안내문과 이미지 순서를 보존", () => {
   const value = payload(); const plan = transferPlan(value);
   assert.equal(plan[0].asset.id, "hero");
-  assert.equal(plan[3].html.trim(), "<h2>주요 내용</h2>\n<p><strong>중요한 설명</strong></p>");
+  assert.equal(plan[3].html, '<p>&nbsp;</p><p><span style="font-size:19px"><strong>주요 내용</strong></span></p><p>&nbsp;</p><p><span style="font-size:16px"><strong>중요한 설명</strong></span></p>');
   assert.equal(plan[4].asset.id, "visual-01");
   const html = previewHtml(value, plan);
   assert.equal((html.match(/<h1>/g) ?? []).length, 1);
@@ -87,4 +87,20 @@ test("필수 안내 이미지는 출처까지 모두 끝난 뒤 삽입하고 AI 
   assert.ok(html.indexOf(approvalNumber) > html.indexOf("compliance-notice.jpg"));
   assert.throws(() => transferPlan(payload({ schemaVersion: 2, approvalNumber })), /필수 안내/);
   assert.throws(() => transferPlan(payload({ schemaVersion: 2, assets: [...payload().assets, footer] })), /필수 안내/);
+});
+
+test("네이버 가독성 서식: 본문 16px·소제목 19px·문장 줄바꿈·빈 줄, 글꼴 강제·인용구 변환 없이 문장은 그대로", () => {
+  const body = "# 테스트 원고\n\n첫 문장입니다. 둘째 문장인가요? 셋째!\n\n## 3줄 요약\n\n- 하나\n- 둘\n\n> **먼저 답하면** 결론입니다. 이어집니다.\n\n### 질문은?\n\n답변입니다. [공식 근거](https://example.com/a.b?x=1)";
+  const value = payload({ body, assets: [payload().assets[0]] });
+  const plan = transferPlan(value);
+  const html = plan.filter(item => item.kind === "html").map(item => item.html).join("");
+  assert.match(html, /<span style="font-size:16px">첫 문장입니다\.<br>둘째 문장인가요\?<br>셋째!<\/span>/);
+  assert.match(html, /<span style="font-size:19px"><strong>3줄 요약<\/strong><\/span>/);
+  assert.match(html, /<\/ul><p>&nbsp;<\/p>/);
+  assert.doesNotMatch(html, /<blockquote|<h[1-6]|font-family|line-height/);
+  assert.match(html, /background-color:#fff1e9"><strong>먼저 답하면<\/strong> 결론입니다\. 이어집니다\./);
+  assert.match(html, /<a href="https:\/\/example\.com\/a\.b\?x=1">공식 근거<\/a>/);
+  for (const item of plan.filter(entry => entry.kind === "html")) assert.doesNotMatch(item.html, /<p>&nbsp;<\/p>$/, "붙여넣기 뒤 Enter와 겹치는 빈 줄 없음");
+  const text = html.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, "").replace(/\s+/g, "");
+  for (const sentence of ["첫문장입니다.", "결론입니다.", "질문은?", "답변입니다."]) assert.ok(text.includes(sentence), sentence);
 });

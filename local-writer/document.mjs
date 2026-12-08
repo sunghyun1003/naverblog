@@ -19,7 +19,37 @@ export function assertDocumentOrder(expected, actual) {
   }
 }
 const markdown = new Marked({ async: false, gfm: true, breaks: true });
+// Readable Naver formatting (2026-12-08 user request). The 11-11 attempt that
+// forced a font family, split the paste per paragraph and paused between
+// paragraphs regressed in SmartEditor and was removed. This keeps one paste
+// per section and only uses sizes SmartEditor offers (16/19px), bold, line
+// breaks and empty lines. Text, order, links and images are unchanged.
+const BODY_SIZE = 16;
+const HEADING_SIZE = 19;
+const BRAND = "#ff5a1f";
+export const EMPTY_LINE = "<p>&nbsp;</p>";
+const sized = (size, html) => `<span style="font-size:${size}px">${html}</span>`;
+// One sentence per line: break after . ? ! followed by a space, never inside a tag.
+const sentenceLines = html => html.replace(/([.?!])\s+(?![^<]*>)(?=\S)/gu, "$1<br>");
 markdown.use({ renderer: {
+  heading({ tokens, depth }) {
+    const text = this.parser.parseInline(tokens);
+    return depth <= 2
+      ? `${EMPTY_LINE}<p>${sized(HEADING_SIZE, `<strong>${text}</strong>`)}</p>${EMPTY_LINE}`
+      : `<p>${sized(BODY_SIZE, `<strong><span style="color:${BRAND}">${text}</span></strong>`)}</p>`;
+  },
+  paragraph({ tokens }) {
+    return `<p>${sized(BODY_SIZE, sentenceLines(this.parser.parseInline(tokens)))}</p>${EMPTY_LINE}`;
+  },
+  // SmartEditor turns <blockquote> into an italic quotation; keep it a highlighted paragraph.
+  blockquote({ tokens }) {
+    const inner = tokens.map(token => token.type === "paragraph" ? this.parser.parseInline(token.tokens) : this.parser.parse([token])).join("<br>");
+    return `<p>${sized(BODY_SIZE, `<span style="background-color:#fff1e9">${inner}</span>`)}</p>${EMPTY_LINE}`;
+  },
+  listitem({ tokens }) {
+    const inline = tokens.map(token => token.tokens ? this.parser.parseInline(token.tokens) : escapeHtml(token.raw ?? "")).join("");
+    return `<li>${sized(BODY_SIZE, inline)}</li>`;
+  },
   html: ({ text }) => escapeHtml(text),
   image: ({ text }) => escapeHtml(text), // Only server-approved manifest images.
   link({ href, text, tokens }) {
@@ -71,7 +101,8 @@ export function transferPlan(payload) {
   let first = true;
   let pending = [];
   const flush = () => {
-    if (pending.length) plan.push({ kind: "html", html: markdown.parse(pending.join("\n\n")) });
+    // The editor adds a paragraph after each paste; drop the trailing empty line.
+    if (pending.length) plan.push({ kind: "html", html: markdown.parse(pending.join("\n\n")).replace(/<\/(ul|ol)>/gu, `</$1>${EMPTY_LINE}`).trim().replace(/(?:<p>&nbsp;<\/p>\s*)+$/u, "") });
     pending = [];
   };
   for (const block of payload.body.replace(/\r\n?/g, "\n").split(/\n\s*\n/)) {

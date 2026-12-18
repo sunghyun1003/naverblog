@@ -1,17 +1,21 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Button } from "../../components/Button";
 import { Modal } from "../../components/Modal";
+import { findSimilarTitles } from "./similarTitles";
 
 interface CreateContentDialogProps {
   open: boolean;
   onClose: () => void;
   onCreate: (title: string, strategy: "trend" | "original") => Promise<void> | void;
   busy?: boolean;
+  existingContents?: { id: string; number?: number; title: string }[];
 }
 
-export function CreateContentDialog({ open, onClose, onCreate, busy = false }: CreateContentDialogProps) {
+export function CreateContentDialog({ open, onClose, onCreate, busy = false, existingContents = [] }: CreateContentDialogProps) {
   const [title, setTitle] = useState("");
   const [strategy, setStrategy] = useState("trend");
+  // Hint only: the operator may still create the content.
+  const similar = useMemo(() => findSimilarTitles(title, existingContents), [title, existingContents]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -50,6 +54,14 @@ export function CreateContentDialog({ open, onClose, onCreate, busy = false }: C
             placeholder="예: 실손보험 청구 전 확인할 서류"
           />
           <span className="field__helper">구체적인 독자 질문 형태로 입력하면 기획 품질이 좋아집니다.</span>
+          {similar.length > 0 && (
+            <span className="field__helper create-form__similar" role="status">
+              비슷한 상황의 기존 원고가 있습니다. 같은 내용이 되지 않는지 확인해 주세요.
+              {similar.map((item) => (
+                <span key={item.id} className="create-form__similar-item">· {item.number ? `${item.number}번 ` : ""}{item.title}</span>
+              ))}
+            </span>
+          )}
         </label>
 
         <fieldset className="strategy-fieldset">

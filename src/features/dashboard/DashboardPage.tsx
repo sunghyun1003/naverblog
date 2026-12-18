@@ -374,7 +374,7 @@ export function DashboardPage() {
         </section>
       </aside>
 
-      <CreateContentDialog open={createOpen} onClose={() => setCreateOpen(false)} onCreate={handleCreate} busy={creating} />
+      <CreateContentDialog open={createOpen} onClose={() => setCreateOpen(false)} onCreate={handleCreate} busy={creating} existingContents={contents} />
       {toast ? <div className="snackbar" role="status">{toast}</div> : null}
     </div>
   );

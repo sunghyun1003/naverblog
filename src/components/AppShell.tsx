@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   CalendarDays,
   FileText,
   Home,
@@ -13,7 +14,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { BrandMark } from "./BrandMark";
 import { useAuth } from "../features/auth/AuthProvider";
-import { getAutomationSettings, getTrends, getTrendSummary, listAutomationHistory, listContents, listWorkflowRuns } from "../api/client";
+import { getAutomationSettings, getPerformance, getTrends, getTrendSummary, listAutomationHistory, listContents, listWorkflowRuns } from "../api/client";
 
 function preloadPage(path: string): void {
   if (path === "/home") {
@@ -22,7 +23,8 @@ function preloadPage(path: string): void {
   }
   const load = path === "/settings" ? getAutomationSettings
     : path === "/history" ? listAutomationHistory
-    : path === "/trends" ? getTrends : listContents;
+    : path === "/trends" ? getTrends
+    : path === "/analytics" ? getPerformance : listContents;
   void load().catch(() => undefined);
 }
 
@@ -34,6 +36,7 @@ const navigationGroups = [
       { label: "트렌드 수집", path: "/trends", icon: Sparkles },
       { label: "콘텐츠", path: "/contents", icon: FileText },
       { label: "발행 관리", path: "/schedule", icon: CalendarDays },
+      { label: "성과 관리", path: "/analytics", icon: BarChart3 },
     ],
   },
   {

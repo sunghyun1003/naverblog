@@ -10,6 +10,7 @@ import { TrendsPage } from "./features/operations/TrendsPage";
 import { SchedulePage } from "./features/operations/SchedulePage";
 import { SettingsPage } from "./features/operations/SettingsPage";
 import { AutomationHistoryPage } from "./features/operations/AutomationHistoryPage";
+import { AnalyticsPage } from "./features/operations/AnalyticsPage";
 
 function KeyedReviewPage() {
   const { contentId } = useParams();
@@ -37,6 +38,7 @@ export default function App() {
         <Route path="contents/:contentId" element={<KeyedReviewPage />} />
         <Route path="trends" element={<TrendsPage />} />
         <Route path="schedule" element={<SchedulePage />} />
+        <Route path="analytics" element={<AnalyticsPage />} />
         <Route path="history" element={<AutomationHistoryPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

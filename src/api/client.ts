@@ -2,6 +2,7 @@ import type { ApiAutomationHistoryItem, ApiAutomationSettings, ApiCapabilities, 
 import { cachedRequest, withAbort, invalidateRuntimeCache, writeRuntimeCache, readRuntimeCache, clearRuntimeCache } from "./runtimeCache";
 import type { ComplianceFeedbackDocument, ComplianceFeedbackInput } from "../../shared/compliance-feedback";
 import type { PublicationRecordDocument, PublicationRecordInput } from "../../shared/publication-record";
+import type { ManualMetricInput, PerformanceMetricsDocument, PerformanceView } from "../../shared/performance";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "";
 
@@ -612,6 +613,14 @@ export function getPublicationRecord(contentId: string, signal?: AbortSignal): P
 export function savePublicationRecord(contentId: string, entryId: string, expectedRevision: number, input: PublicationRecordInput): Promise<PublicationRecordDocument> {
   return requestNetwork(`/api/contents/${encodeURIComponent(contentId)}/publication-record/${encodeURIComponent(entryId)}`,
     { method: "PUT", body: JSON.stringify({ expectedRevision, input }) });
+}
+
+// 성과 관리: measured search exposure + operator-entered statistics.
+export function getPerformance(signal?: AbortSignal, refresh = false): Promise<PerformanceView> {
+  return requestNetwork(`/api/performance${refresh ? "?refresh=true" : ""}`, { signal });
+}
+export function saveManualMetric(contentId: string, expectedRevision: number, input: ManualMetricInput): Promise<PerformanceMetricsDocument> {
+  return requestNetwork(`/api/performance/metrics/${encodeURIComponent(contentId)}`, { method: "PUT", body: JSON.stringify({ expectedRevision, input }) });
 }
 
 export function cancelContentSchedule(contentId: string): Promise<{ content: ApiContent; mirrorSynced?: boolean }> {

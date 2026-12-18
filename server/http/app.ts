@@ -21,6 +21,7 @@ import { validApprovalNumber } from "../../shared/compliance-footer.js";
 import { ContentListLayouts } from "../services/content-list-layout.js";
 import { requirePermission } from "../domain/permissions.js";
 import { feedbackInputSchema, MemoryComplianceFeedbackStore, saveComplianceFeedback } from "../services/compliance-feedback.js";
+import { manualMetricInputSchema, MemoryPerformanceMetricsStore, saveManualMetric } from "../services/performance.js";
 import { MemoryPublicationRecordStore, publicationRecordInputSchema, publicationRecordView, publicationUrlSchema, savePublicationRecord } from "../services/publication-record.js";
 
 const createContentSchema = z.object({
@@ -203,6 +204,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   const contentListLayouts = new ContentListLayouts(system.repository);
   const complianceFeedback = githubAutomation ?? new MemoryComplianceFeedbackStore();
   const publicationRecords = githubAutomation ?? new MemoryPublicationRecordStore();
+  const performanceMetrics = githubAutomation ?? new MemoryPerformanceMetricsStore();
 
   async function snapshotOrLoad<T>(key: string, load: () => Promise<T>, force = false): Promise<T> {
     if (snapshotStore && !force) {
@@ -620,6 +622,24 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     const { expectedRevision, input } = z.object({ expectedRevision: z.number().int().nonnegative(), input: publicationRecordInputSchema }).strict().parse(request.body);
     const originalUrl = await publicationSource(id);
     return savePublicationRecord(publicationRecords, id, entryId, expectedRevision, input, originalUrl, actor.id);
+  });
+
+  // 성과 관리: measured search exposure plus numbers the operator copied from NAVER statistics. No estimates.
+  app.get("/api/performance", async request => {
+    const refresh = refreshQuerySchema.parse(request.query).refresh === "true";
+    const [measurement, metrics] = await Promise.all([
+      githubAutomation ? githubAutomation.getPerformanceMeasurement(refresh) : Promise.resolve(null),
+      performanceMetrics.getPerformanceMetrics(),
+    ]);
+    return { measurement, metrics };
+  });
+  app.put("/api/performance/metrics/:id", async request => {
+    const actor = actorFrom(request, auth?.verifyCookie(request.headers.cookie)?.username);
+    requirePermission(actor, "content:publish");
+    const { id } = idParamsSchema.parse(request.params);
+    const { expectedRevision, input } = z.object({ expectedRevision: z.number().int().nonnegative(), input: manualMetricInputSchema }).strict().parse(request.body);
+    await publicationSource(id);
+    return saveManualMetric(performanceMetrics, id, expectedRevision, input, actor.id);
   });
 
   app.get("/api/contents/:id/word", async (request, reply) => {

@@ -4,6 +4,8 @@ import type { ComplianceFeedbackDocument } from "../../shared/compliance-feedbac
 import { emptyFeedback, feedbackDocumentSchema } from "./compliance-feedback.js";
 import type { PublicationRecordDocument } from "../../shared/publication-record.js";
 import { emptyPublicationRecord, publicationRecordDocumentSchema } from "./publication-record.js";
+import type { PerformanceMeasurement, PerformanceMetricsDocument } from "../../shared/performance.js";
+import { emptyPerformanceMetrics, performanceMetricsDocumentSchema } from "./performance.js";
 import { appliedImageIds, imageManifestKey, imageReviewAccepted, validImageSelection, type ImageSelection } from "./image-usage.js";
 
 export interface GitHubAutomationConfig {
@@ -730,6 +732,7 @@ export class GitHubAutomationService {
   private workflowRunsCache: { value: WorkflowRunSummary[]; expiresAt: number } | null = null;
   private workflowRunsRequest: Promise<WorkflowRunSummary[]> | null = null;
   private trendSnapshotCache: { value: CollectedTrendSnapshot; expiresAt: number } | null = null;
+  private performanceCache: { value: PerformanceMeasurement | null; expiresAt: number } | null = null;
   private trendSnapshotRequest: Promise<CollectedTrendSnapshot> | null = null;
   private readonly repositoryTreeCacheTtlMs = 30_000;
   private readonly workflowRunsCacheTtlMs = 15_000;
@@ -840,6 +843,45 @@ export class GitHubAutomationService {
 
   async getPublicationRecord(contentId: string): Promise<PublicationRecordDocument> {
     return (await this.readPublicationRecord(contentId)).value;
+  }
+
+  async getPerformanceMeasurement(force = false): Promise<PerformanceMeasurement | null> {
+    if (!force && this.performanceCache && this.performanceCache.expiresAt > Date.now()) return this.performanceCache.value;
+    // Written daily by performance.yml; absent until its first run.
+    const value = await this.readOptionalJson<PerformanceMeasurement>("output/performance/latest.json");
+    this.performanceCache = { value, expiresAt: Date.now() + 5 * 60_000 };
+    return value;
+  }
+
+  async getPerformanceMetrics(): Promise<PerformanceMetricsDocument> {
+    return (await this.readPerformanceMetrics()).value;
+  }
+
+  private async readPerformanceMetrics(): Promise<{ value: PerformanceMetricsDocument; sha?: string }> {
+    const response = await this.raw(`/contents/dashboard/performance-metrics.json?ref=${encodeURIComponent(this.config.branch)}`);
+    if (response.status === 404) return { value: emptyPerformanceMetrics() };
+    if (!response.ok) throw await this.githubError(response);
+    const file = await response.json() as GitHubFileResponse;
+    try {
+      if (file.encoding !== "base64") throw new Error("Invalid performance metrics");
+      return { value: performanceMetricsDocumentSchema.parse(JSON.parse(Buffer.from(file.content.replace(/\s/g, ""), "base64").toString("utf8"))), sha: file.sha };
+    } catch {
+      throw new DomainError("PERFORMANCE_METRICS_DATA_INVALID", "저장된 성과 기록을 읽지 못했습니다. 기존 기록을 보호하기 위해 저장을 중단했습니다.", 502);
+    }
+  }
+
+  async comparePerformanceMetrics(value: PerformanceMetricsDocument, expectedRevision: number): Promise<boolean> {
+    const current = await this.readPerformanceMetrics();
+    if (current.value.revision !== expectedRevision) return false;
+    const response = await this.raw("/contents/dashboard/performance-metrics.json", {
+      method: "PUT", body: JSON.stringify({ message: "dashboard: record manual performance metrics",
+        branch: this.config.branch, ...(current.sha ? { sha: current.sha } : {}),
+        content: Buffer.from(`${JSON.stringify(value, null, 2)}\n`, "utf8").toString("base64") }),
+    });
+    if (response.status === 409 || response.status === 422) return false;
+    if (!response.ok) throw await this.githubError(response);
+    // Operator-entered numbers only; never touches decisions, manuscripts or workflows.
+    return true;
   }
 
   async getPublishedPostUrl(contentId: string): Promise<string | null> {

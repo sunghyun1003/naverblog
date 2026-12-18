@@ -28,8 +28,8 @@ npm run writer:test       # local-writer를 건드렸을 때 (사전: npm ci --p
 
 ## 자동화 레포와의 계약 (깨지면 운영이 멈춤)
 `server/services/github-automation.ts`가 GitHub API로 자동화 레포를 읽고 쓴다. 아래를 바꿀 땐 **두 레포를 함께** 수정·검증한다.
-- 읽기: `output/drafts/YYYY-MM-DD/run-ID/{status,article,recovery,evidence-package,*-quality,tone-*}.json`, `.../images/{manifest,status}.json`, `.../revisions/vN/`, `output/history/index.json`, `data/latest.json`, `config/automation-settings.json`.
-- 쓰기: `dashboard/decisions/run-ID.json`, `dashboard/compliance-feedback/ID.json`, `dashboard/publication-records/ID.json`, `config/automation-settings.json`, 그리고 `collect.yml`·`generate.yml`의 `# dashboard-schedule:start` ~ `# dashboard-schedule:end` 블록.
+- 읽기: `output/drafts/YYYY-MM-DD/run-ID/{status,article,recovery,evidence-package,*-quality,tone-*}.json`, `.../images/{manifest,status}.json`, `.../revisions/vN/`, `output/history/index.json`, `data/latest.json`, `config/automation-settings.json`, `output/performance/latest.json`(자동화 `performance.yml`이 매일 측정하는 검색 노출 순위, '성과 관리' 탭).
+- 쓰기: `dashboard/decisions/run-ID.json`, `dashboard/compliance-feedback/ID.json`, `dashboard/publication-records/ID.json`, `dashboard/performance-metrics.json`(직접 입력한 조회수·공감·댓글), `config/automation-settings.json`, 그리고 `collect.yml`·`generate.yml`의 `# dashboard-schedule:start` ~ `# dashboard-schedule:end` 블록.
 - 실행: `collect.yml`, `generate.yml`, `rewrite.yml`, `images.yml`을 파일명과 inputs로 dispatch.
 - 동기화: 자동화 레포의 `.github/workflows/sync-dashboard.yml`(main)만 OIDC로 `/api/internal/sync` 호출 가능(`server/services/github-oidc.ts`가 경로·브랜치·이벤트를 고정 검증).
 - 반대 방향: 자동화 레포가 이 레포 main의 `samples/`(+`scripts/build-approved-samples.py`)와 `images/`를 체크아웃해 원고 문체·이미지 기준으로 쓴다. 이 폴더의 파일명·구조를 바꾸면 자동화 생성 품질에 영향이 간다.

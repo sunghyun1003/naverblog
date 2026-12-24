@@ -251,13 +251,14 @@ export function draftToDetail(draft: AutomationDraftDetail): ContentDetail {
     ? !nativeKoreanPassed
       ? `한국어 자연스러움 검사에서 보완이 필요합니다. HIGH ${nativeKoreanQuality?.counts.high ?? 0}건, MEDIUM ${nativeKoreanQuality?.counts.medium ?? 0}건. 자동 재작성 ${draft.toneAttempts.rewriteAttemptsPerformed}회가 실행됐습니다.`
       : tonePassed
-      ? `사람 말투 검수 PASS. 자동 재작성 ${draft.toneAttempts.rewriteAttemptsPerformed}회 후 통과했습니다. ${draft.toneReview.summary}`
+      ? `최종 검수에서 반드시 고쳐야 할 문제가 없었습니다. 글이 자연스럽다는 보장은 아닙니다. 자동 재작성 ${draft.toneAttempts.rewriteAttemptsPerformed}회. ${draft.toneReview.summary}`
       : `자동 재작성 ${draft.toneAttempts.rewriteAttemptsPerformed}/${draft.toneAttempts.maxRewriteAttempts}회 후에도 보완이 필요합니다. 남은 문제: HIGH ${toneIssueCounts.high}건, MEDIUM ${toneIssueCounts.medium}건, LOW ${toneIssueCounts.low}건. ${draft.toneReview.summary}`
     : tonePassed
-      ? "사람 말투 보정과 최종 PASS 검수가 완료됐습니다."
+      ? "문장 편집과 최종 검수가 끝났고, 반드시 고쳐야 할 문제는 없었습니다."
       : "자동 재작성 후에도 말투 문제가 남아 추가 검토가 필요합니다.";
   const nativeKoreanMessage = nativeKoreanQuality
-    ? `번역체·추상 표현 검사 ${nativeKoreanQuality.status === "passed" ? "통과" : "확인 필요"}. HIGH ${nativeKoreanQuality.counts.high}건, MEDIUM ${nativeKoreanQuality.counts.medium}건, LOW ${nativeKoreanQuality.counts.low}건.`
+    ? `번역체·추상 표현 검사 ${nativeKoreanQuality.status === "passed" ? "통과" : "확인 필요"}. HIGH ${nativeKoreanQuality.counts.high}건, MEDIUM ${nativeKoreanQuality.counts.medium}건, LOW ${nativeKoreanQuality.counts.low}건.${nativeKoreanQuality.naturalVoice
+      ? ` 기계적·번역식 문장 ${nativeKoreanQuality.naturalVoice.flaggedCount}/${nativeKoreanQuality.naturalVoice.sentenceCount}개(${nativeKoreanQuality.naturalVoice.ratio}%, 참고용).` : ""}`
     : "한국어 자연스러움 검사 결과가 없는 이전 원고입니다.";
   const toneDisplayMessage = toneAcceptedWithWarnings
     ? `제한된 자동 보정 후 완료했습니다. 잔여 말투 권고 ${draft.toneAttempts?.warningCount ?? 0}건은 참고용 경고로 남겼습니다.`
@@ -372,7 +373,8 @@ export function draftToDetail(draft: AutomationDraftDetail): ContentDetail {
         nativeKoreanQuality: nativeKoreanQuality ?? null,
         evidenceReview: draft.evidencePackage ?? null,
         revision: currentRevision,
-        diffSummary: ["Humanizer 33개 패턴 진단", "피드백 반영 재작성", "사실·출처 보존 자체 감사"],
+        diffSummary: [`자동 문장 편집 ${draft.toneAttempts?.rewriteAttemptsPerformed ?? 0}회`, ...(draft.state.manualEdit ? ["직접 수정한 원고"] : [])],
+        originalBody: draft.originalMarkdown ?? null,
         copyPackage: draft.copyPackage,
         copyPackageHtml: draft.copyPackageHtml ?? null,
         manualEdit: draft.state.manualEdit ?? null,

@@ -503,22 +503,14 @@
   line-height: 1.5;
 }
 
-.review-recovery__artifacts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 10px 0 14px;
-  padding: 0;
-  list-style: none;
-}
-
-.review-recovery__artifacts li {
-  padding: 5px 8px;
-  border-radius: 6px;
-  background: var(--color-surface-subtle);
-  color: var(--color-text-secondary);
-  font-size: 12px;
-}
+.review-recovery { min-width: 0; overflow-wrap: anywhere; }
+.review-recovery__issues { display: grid; gap: 10px; margin: 10px 0; padding: 0; list-style: none; }
+.review-recovery__issues li { display: grid; gap: 6px; padding: 12px; border-radius: 8px; background: var(--color-bg); font-size: 13px; line-height: 1.6; }
+.review-recovery__issues li span { color: var(--color-text-secondary); font-size: 12px; }
+.review-recovery__log, .natural-voice details { margin: 8px 0 14px; color: var(--color-text-secondary); font-size: 12px; }
+.review-recovery__log summary, .natural-voice summary { cursor: pointer; }
+.review-recovery__log pre { max-height: 220px; margin: 8px 0 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; line-height: 1.5; }
+.natural-voice ul { display: grid; gap: 8px; margin: 8px 0 0; padding-left: 16px; line-height: 1.6; }
 
 .diff-columns {
   display: grid;

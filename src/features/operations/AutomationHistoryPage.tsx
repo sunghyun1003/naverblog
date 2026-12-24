@@ -42,10 +42,28 @@ function formatTokens(item: ApiAutomationHistoryItem): string {
   return `${new Intl.NumberFormat("ko-KR").format(item.codex.totalTokens)} 토큰`;
 }
 
+// Causes the operator can act on come before the technical stage name.
+const failureReasons: Record<string, string> = {
+  api_quota_exhausted: "OpenAI 잔액 부족 · 충전 후 다시 실행",
+  subscription_usage_limit: "OpenAI 사용 한도 도달 · 한도가 풀린 뒤 다시 실행",
+  authentication_failed: "OpenAI 키 인증 실패 · 키 확인 필요",
+  rate_limited: "OpenAI 요청이 몰려 중단 · 잠시 후 다시 실행",
+  transient_network: "일시적인 연결 문제 · 다시 실행하면 대부분 해결",
+  model_unavailable: "AI 모델을 사용할 수 없음 · 설정 확인 필요",
+  local_call_budget: "원고 1건에 정한 AI 호출 횟수를 모두 사용",
+};
+
 function formatFailedStage(item: ApiAutomationHistoryItem): string | null {
-  if (!item.failedStage) return null;
+  if (item.status !== "failure") return null;
+  const reason = item.failureCode ? failureReasons[item.failureCode] : null;
+  if (reason) return reason;
+  // A run that ends within seconds without any step never reached our code.
+  if (!item.failedStage) return !item.codex.calls && item.durationSeconds !== null && item.durationSeconds < 30
+    ? "작업이 시작되기 전에 중단 (GitHub 사용 한도 등)" : null;
   const stage = item.failedStage.toLocaleLowerCase("en");
   if (stage.includes("preflight")) return "생성 전 점검에서 중단";
+  if (stage.includes("evidence")) return "공식 근거 조사 중 중단";
+  if (stage.includes("completion")) return "최종 검수에서 고칠 문장이 남음";
   if (stage.includes("image")) return "이미지 처리 중 중단";
   if (stage.includes("tone") || stage.includes("rewrite")) return "문장 보정 중 중단";
   if (stage.includes("save") || stage.includes("push")) return "결과 저장 중 중단";

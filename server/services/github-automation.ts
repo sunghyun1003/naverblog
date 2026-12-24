@@ -116,6 +116,8 @@ export interface AutomationDraftRevision {
 
 export interface AutomationDraftDetail extends AutomationDraftSummary {
   articleMarkdown: string;
+  /** Generated text before a manual edit, kept only to compare sentences. */
+  originalMarkdown?: string | null;
   copyPackage: string;
   copyPackageHtml?: string | null;
   sourcesMarkdown: string;
@@ -267,6 +269,13 @@ export interface GeneratedNativeKoreanQuality {
   status: "passed" | "warning" | "failed";
   score: number;
   counts: { high: number; medium: number; low: number };
+  /** Advisory share of mechanical/translated-sounding sentences. New drafts only. */
+  naturalVoice?: {
+    sentenceCount: number;
+    flaggedCount: number;
+    ratio: number;
+    items: Array<{ path: string; sentence: string; ids: string[] }>;
+  };
   issues: Array<{
     id: string;
     path: string;
@@ -1150,6 +1159,7 @@ export class GitHubAutomationService {
     return {
       ...this.summary(runId, status, effectiveArticle, state, recovery),
       articleMarkdown: effectiveMarkdown,
+      originalMarkdown: state.manualEdit ? articleMarkdown : null,
       copyPackage: effectiveCopyPackage,
       copyPackageHtml,
       sourcesMarkdown,

@@ -7,7 +7,7 @@ export const feedbackInputSchema = z.object({
   guidance: z.string().trim().min(3).max(1000),
   replacement: z.string().trim().max(500),
   scope: z.enum(["all", "auto", "driver", "travel", "cancer", "indemnity", "health", "property", "golf", "life", "general"]),
-  kind: z.enum(["wording", "avoid"]),
+  kind: z.enum(["wording", "avoid", "style"]),
   active: z.boolean(),
 }).strict();
 export const feedbackDocumentSchema = z.object({

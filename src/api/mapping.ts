@@ -27,10 +27,9 @@ export function mapContent(content: ApiContent): ContentItem {
     number: content.number,
     title: content.title,
     status: statusMap[content.state],
-    assignee: content.assigneeId ?? "carrot",
-    initials: (content.assigneeId ?? "carrot").slice(0, 1).toUpperCase(),
     createdAt: formatDate(content.createdAt) ?? "생성일 확인 중",
     updatedAt: formatDate(content.updatedAt) ?? "방금",
+    updatedAtRaw: content.updatedAt,
     publishAt: formatDate(content.scheduledAt),
   };
 }

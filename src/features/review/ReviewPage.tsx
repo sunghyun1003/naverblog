@@ -52,6 +52,7 @@ interface NativeKoreanQuality {
   status: "passed" | "warning" | "failed";
   score: number;
   counts: { high: number; medium: number; low: number };
+  naturalVoice?: { sentenceCount: number; flaggedCount: number; ratio: number; items: Array<{ path: string; sentence: string }> };
   issues: Array<{
     id: string;
     path: string;
@@ -117,6 +118,15 @@ function nativeKoreanQualityFrom(version: ApiContentVersion | null): NativeKorea
   return candidate as NativeKoreanQuality;
 }
 
+/** Sentences that stopped completion, in the reviewer's own words. */
+function blockingIssuesFrom(version: ApiContentVersion | null): Array<{ excerpt: string; direction: string }> {
+  const review = version?.metadata.toneReview as { issues?: unknown } | null | undefined;
+  if (!Array.isArray(review?.issues)) return [];
+  return (review.issues as Array<Record<string, unknown>>)
+    .filter((issue) => issue?.severity === "HIGH" && typeof issue.excerpt === "string")
+    .map((issue) => ({ excerpt: String(issue.excerpt), direction: String(issue.suggestedDirection || issue.feedback || "") }));
+}
+
 const pipelineStageLabel: Record<string, string> = {
   collect_trends: "트렌드 수집",
   verify_sources: "공식 근거 검증",
@@ -124,7 +134,7 @@ const pipelineStageLabel: Record<string, string> = {
   write_draft: "초안 작성",
   optimize_seo: "SEO 최적화",
   optimize_geo: "GEO 최적화",
-  humanize_tone: "사람 말투 보정",
+  humanize_tone: "문장 편집",
   quality_assurance: "품질 검사",
   notify_review: "검토 요청",
 };
@@ -132,7 +142,7 @@ const pipelineStageLabel: Record<string, string> = {
 const recoveryStageLabel = {
   evidence: "공식 근거 수집",
   article: "원고 작성",
-  tone: "사람 말투 보정",
+  tone: "문장 편집",
   render: "원고 저장 (AI 호출 없음)",
   images: "이미지 생성",
 } as const;
@@ -143,7 +153,7 @@ const generationStageLabel: Record<string, string> = {
   evidence_validation: "공식 근거 검증",
   article_generation: "원고 작성",
   content_quality: "원고 품질 검사",
-  tone_review: "사람 말투 보정",
+  tone_review: "문장 편집",
   package_render: "원고 패키지 저장",
   completion: "완성 상태 확인",
   completed: "원고 생성 완료",
@@ -374,7 +384,7 @@ export function ReviewPage() {
           seo: { label: "SEO 점검", icon: SearchCheck, tone: "info" },
           geo: { label: "GEO 점검", icon: Globe2, tone: "info" },
           editorial: { label: "편집 품질", icon: LayoutTemplate, tone: "positive" },
-          tone: { label: "사람 말투", icon: UserRound, tone: "positive" },
+          tone: { label: "최종 검수", icon: UserRound, tone: "positive" },
           native_korean: { label: "한국어 표현 패턴", icon: Languages, tone: "positive" },
           advertising: { label: "광고 위험", icon: ShieldAlert, tone: "warning" },
         }[result.category];
@@ -398,6 +408,7 @@ export function ReviewPage() {
     : [];
   const visualPlan = visualPlanFrom(latestVersion);
   const nativeKoreanQuality = nativeKoreanQualityFrom(latestVersion);
+  const blockingIssues = generationRecovery?.resumeFrom === "tone" ? blockingIssuesFrom(latestVersion) : [];
   const complianceNumber = approvalNumber(latestVersion?.metadata.approvalNumber);
   const copyBody = typeof latestVersion?.metadata.copyPackage === "string" ? latestVersion.metadata.copyPackage : latestVersion?.body ?? "";
   const copyPackage = copyBody.trim() ? `${copyBody.trim()}\n\n${complianceNumber}` : "";
@@ -716,7 +727,8 @@ export function ReviewPage() {
           {tab === "history" ? <HistoryView versions={detail.versions} /> : null}
           <div hidden={tab !== "compliance"}>
             {feedbackOpened ? <Suspense fallback={<p className="review-content-empty">피드백 화면을 준비하는 중입니다.</p>}>
-              <ComplianceFeedbackPanel key={detail.content.id} contentId={detail.content.id} topic={detail.content.topic} />
+              <ComplianceFeedbackPanel key={detail.content.id} contentId={detail.content.id} topic={detail.content.topic}
+                originalBody={typeof latestVersion?.metadata.originalBody === "string" ? latestVersion.metadata.originalBody : null} editedBody={latestVersion?.body ?? ""} />
             </Suspense> : null}
           </div>
         </section>
@@ -741,19 +753,21 @@ export function ReviewPage() {
           </section>
           {generationRecovery ? (
             <section className="inspector-section review-recovery review-recovery--checkpoint" role="alert">
-              <h3>{recoveryStageLabel[generationRecovery.resumeFrom]}부터 재작업</h3>
-              <p>{generationRecovery.message}</p>
+              <h3>{blockingIssues.length ? `고칠 문장이 ${blockingIssues.length}개 남아 완성 전에 멈췄습니다` : `${recoveryStageLabel[generationRecovery.resumeFrom]} 단계에서 멈췄습니다`}</h3>
+              {blockingIssues.length ? (
+                <ul className="review-recovery__issues">
+                  {blockingIssues.map((issue) => (
+                    <li key={issue.excerpt}><strong>{issue.excerpt}</strong>{issue.direction ? <span>{issue.direction}</span> : null}</li>
+                  ))}
+                </ul>
+              ) : <p>원고와 자료는 저장되어 있습니다. 멈춘 단계부터 이어서 실행할 수 있습니다.</p>}
               <small>
                 마지막 완료 단계: {generationRecovery.lastCompletedStage
                   ? generationStageLabel[generationRecovery.lastCompletedStage] ?? "저장된 단계"
                   : "시작 전"}
-                {generationRecovery.artifacts.length ? ` · 보존 산출물 ${generationRecovery.artifacts.length}개` : ""}
+                {generationRecovery.artifacts.length ? ` · 저장된 자료 ${generationRecovery.artifacts.length}개` : ""}
               </small>
-              {generationRecovery.artifacts.length ? (
-                <ul className="review-recovery__artifacts">
-                  {generationRecovery.artifacts.map((artifact) => <li key={artifact.id}>{artifact.label}</li>)}
-                </ul>
-              ) : null}
+              <details className="review-recovery__log"><summary>기술 기록 보기</summary><pre>{generationRecovery.message}</pre></details>
               <Button variant="brand" icon={<RefreshCw size={16} />} disabled={recoveryBusy || pipelineBusy} onClick={() => void retryFailedStage()}>
                 {recoveryBusy ? "재작업 요청 중..." : "실패 단계부터 다시 실행"}
               </Button>
@@ -821,6 +835,15 @@ export function ReviewPage() {
                   <small>패턴 검사는 글 전체의 자연스러움이나 정보의 유용성을 평가하지 않습니다.</small>
                   <small>높음 {nativeKoreanQuality.counts.high}건 · 보통 {nativeKoreanQuality.counts.medium}건 · 낮음 {nativeKoreanQuality.counts.low}건</small>
                 </div>
+                {nativeKoreanQuality.naturalVoice ? (
+                  <div className="diff-card natural-voice">
+                    <p>기계적·번역식 문장 {nativeKoreanQuality.naturalVoice.ratio}%</p>
+                    <small>자동 생성본 {nativeKoreanQuality.naturalVoice.sentenceCount}문장 중 {nativeKoreanQuality.naturalVoice.flaggedCount}개. 참고용이며 완성을 막지 않습니다.</small>
+                    {nativeKoreanQuality.naturalVoice.items.length ? (
+                      <details><summary>해당 문장 보기</summary><ul>{nativeKoreanQuality.naturalVoice.items.slice(0, 12).map((item) => <li key={item.path + item.sentence}>{item.sentence}</li>)}</ul></details>
+                    ) : null}
+                  </div>
+                ) : null}
                 {nativeKoreanQuality.issues.length ? (
                   <ul className="native-korean-issues">
                     {nativeKoreanQuality.issues.slice(0, 8).map((issue) => (
@@ -1262,7 +1285,7 @@ function ArticleDraft({ title, body, contentId, imagePackage, complianceNumber }
 function HistoryView({ versions }: { versions: ApiContentVersion[] }) {
   const historyItems = [...versions].reverse().map((version) => [
         `v${version.sequence}`,
-        { human_tone: "사람 말투 보정", geo: "GEO 편집", seo: "SEO 편집", draft: "초안 생성", brief: "기획서 생성", manual: "사람 수정" }[version.stage],
+        { human_tone: "문장 편집", geo: "GEO 편집", seo: "SEO 편집", draft: "초안 생성", brief: "기획서 생성", manual: "사람 수정" }[version.stage],
         version.stage === "human_tone" ? "skill runner" : "자동화 작업",
         Number.isFinite(new Date(version.createdAt).getTime())
           ? new Intl.DateTimeFormat("ko-KR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(version.createdAt))

@@ -138,9 +138,9 @@ export function HomePage() {
         tone: "critical",
         icon: <TriangleAlert size={22} />,
         title: `최근 ${failedRun.workflow === "collect" ? "소재 수집" : "원고 생성"}을 확인해주세요`,
-        description: "자동화 실행이 정상 완료되지 않았습니다. 실행 기록에서 실패 원인을 확인할 수 있습니다.",
+        description: "자동화 실행이 정상 완료되지 않았습니다. 실행 이력에서 이유를 볼 수 있습니다.",
         label: "실패 기록 보기",
-        action: () => window.open(failedRun.url, "_blank", "noopener,noreferrer"),
+        action: () => navigate("/history?status=failure"),
       }
       : readyCount > 0
         ? {
@@ -213,15 +213,6 @@ export function HomePage() {
                   <p>{trends.topTitle ?? "수집된 소재 후보가 없습니다."}</p>
                 </div>
               ) : <div className="home-card-empty">{loading ? "최신 수집 결과를 불러오는 중입니다." : "오늘 수집 결과가 없습니다. 소재 수집을 실행해주세요."}</div>}
-            </section>
-
-            <section className="operations-section home-card">
-              <header><h2>발행 준비</h2><Link className="home-text-link" to="/schedule">일정 보기 <ArrowRight size={15} /></Link></header>
-              <div className="home-trend-summary home-publishing-summary">
-                <div><small>완성</small><strong>{readyCount}건</strong></div>
-                <div><small>발행 예정</small><strong>{scheduledCount}건</strong></div>
-                <div><small>발행 완료</small><strong>{publishedCount}건</strong></div>
-              </div>
             </section>
           </div>
 

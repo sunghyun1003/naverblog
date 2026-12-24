@@ -98,7 +98,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-3);
   display: grid;
-  grid-template-columns: repeat(7, minmax(88px, 1fr));
+  grid-template-columns: repeat(5, minmax(88px, 1fr));
   margin-bottom: var(--space-5);
   overflow-x: auto;
   background: var(--color-bg);
@@ -183,37 +183,6 @@
   color: #b0b3ba;
 }
 
-.filter-control {
-  position: relative;
-}
-
-.filter-popover {
-  position: absolute;
-  z-index: 10;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 190px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-3);
-  padding: var(--space-4);
-  background: var(--color-bg-floating);
-  box-shadow: var(--shadow-2);
-}
-
-.filter-popover label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.filter-popover input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--color-brand);
-}
-
 .content-table {
   border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
@@ -222,9 +191,9 @@
 
 .content-table__header,
 .content-row {
-  min-width: 820px;
+  min-width: 720px;
   display: grid;
-  grid-template-columns: minmax(240px, 2fr) 92px 100px 122px 85px 72px 20px;
+  grid-template-columns: minmax(240px, 1fr) 92px 122px 85px 72px 20px;
   align-items: center;
   gap: var(--space-3);
   padding: 0 var(--space-2);
@@ -289,17 +258,12 @@
 }
 
 .content-row__title > span:last-child {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.content-row .assignee {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-secondary);
-  font-size: 13px;
+  white-space: normal;
+  word-break: keep-all;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .content-row__meta {
@@ -641,7 +605,7 @@
   }
 
   .segmented-filter {
-    grid-template-columns: repeat(6, 92px);
+    grid-template-columns: repeat(5, 92px);
   }
 
   .content-table {
@@ -671,10 +635,6 @@
 
   .content-row > span:nth-child(2) {
     justify-self: end;
-  }
-
-  .content-row .assignee {
-    grid-column: 1;
   }
 
   .content-row__meta {

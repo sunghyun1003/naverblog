@@ -1,15 +1,18 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { getComplianceFeedback, saveComplianceFeedback } from "../../api/client";
 import { Button } from "../../components/Button";
 import { feedbackScopes, suggestFeedbackScope, type ComplianceFeedback, type ComplianceFeedbackDocument, type ComplianceFeedbackInput } from "../../../shared/compliance-feedback";
+import { editCandidates, type EditCandidate } from "../../../shared/edit-candidates";
 import "./compliance-feedback.css";
+
+const kindLabels: Record<ComplianceFeedbackInput["kind"], string> = { wording: "표현·조건 수정", avoid: "사용하지 않을 표현", style: "직접 고친 표현" };
 
 const fields = (item: ComplianceFeedbackInput): ComplianceFeedbackInput => ({ excerpt: item.excerpt, guidance: item.guidance,
   replacement: item.replacement, scope: item.scope, kind: item.kind, active: item.active });
 const blank = (topic: string): ComplianceFeedbackInput => ({ excerpt: "", guidance: "", replacement: "",
   scope: suggestFeedbackScope(topic), kind: "wording", active: true });
 
-export default function ComplianceFeedbackPanel({ contentId, topic }: { contentId: string; topic: string }) {
+export default function ComplianceFeedbackPanel({ contentId, topic, originalBody, editedBody }: { contentId: string; topic: string; originalBody: string | null; editedBody: string }) {
   const fieldId = useId();
   const [document, setDocument] = useState<ComplianceFeedbackDocument | null>(null);
   const [form, setForm] = useState(() => blank(topic));
@@ -45,6 +48,12 @@ export default function ComplianceFeedbackPanel({ contentId, topic }: { contentI
     } catch (cause) { setError(cause instanceof Error ? cause.message : "저장하지 못했습니다. 입력은 유지됩니다."); }
     finally { setBusy(false); }
   }
+  const candidates = useMemo(() => originalBody ? editCandidates(originalBody, editedBody) : [], [originalBody, editedBody]);
+  const openCandidates = candidates.filter(candidate => !document?.items.some(item => item.excerpt === candidate.before));
+  function learn(candidate: EditCandidate) {
+    void save(crypto.randomUUID(), { excerpt: candidate.before, replacement: candidate.after, kind: "style", active: true,
+      scope: suggestFeedbackScope(topic), guidance: "운영자가 직접 고친 문장입니다. 비슷한 문장은 고친 문장처럼 써주세요." }, false);
+  }
   function submit(event: FormEvent) { event.preventDefault(); void save(editingId ?? newId, form, true); }
   function edit(item: ComplianceFeedback) { setForm(fields(item)); setEditingId(item.id); setMessage(""); }
   const disabled = busy || loading || !document;
@@ -56,6 +65,15 @@ export default function ComplianceFeedbackPanel({ contentId, topic }: { contentI
     {error ? <div role="alert" className="compliance-feedback__error">{error}</div> : null}
     {message ? <p role="status" className="compliance-feedback__saved">{message}</p> : null}
     {loading ? <p role="status">피드백을 불러오는 중입니다.</p> : null}
+    {document && candidates.length ? <section className="compliance-feedback__edits" aria-label="직접 고친 표현">
+      <h3>직접 고친 표현 {openCandidates.length}개</h3>
+      <p>직접 수정하면서 바꾼 문장입니다. 앞으로도 이렇게 쓰길 원하는 것만 눌러주세요. 새 원고 1건에는 최근 것부터 최대 8개를 참고합니다.</p>
+      {openCandidates.map(candidate => <article key={candidate.before} className="compliance-feedback__item">
+        <blockquote>{candidate.before}</blockquote><p><strong>고친 문장</strong><br />{candidate.after}</p>
+        <Button type="button" size="small" disabled={disabled} onClick={() => learn(candidate)}>다음 원고에 반영</Button>
+      </article>)}
+      {!openCandidates.length ? <p>고친 표현을 모두 반영했습니다. 아래 목록에서 중지할 수 있습니다.</p> : null}
+    </section> : null}
     <form onSubmit={submit}>
       <h3>{editingId ? "피드백 수정" : "피드백 추가"}</h3>
       <fieldset disabled={disabled}>
@@ -70,7 +88,7 @@ export default function ComplianceFeedbackPanel({ contentId, topic }: { contentI
             {Object.entries(feedbackScopes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></label>
           <label>피드백 유형<select value={form.kind} onChange={event => setForm({ ...form, kind: event.target.value as ComplianceFeedbackInput["kind"] })}>
-            <option value="wording">표현·조건 수정</option><option value="avoid">사용하지 않을 표현</option>
+            <option value="wording">표현·조건 수정</option><option value="avoid">사용하지 않을 표현</option><option value="style">직접 고친 표현</option>
           </select></label>
         </div>
         <label className="compliance-feedback__check"><input type="checkbox" checked={form.active} onChange={event => setForm({ ...form, active: event.target.checked })} />앞으로 생성할 원고에 반영</label>
@@ -81,7 +99,7 @@ export default function ComplianceFeedbackPanel({ contentId, topic }: { contentI
     <h3>이 원고의 피드백 {document?.items.length ?? 0}개</h3>
     {!loading && document?.items.length === 0 ? <p>아직 등록된 피드백이 없습니다.</p> : null}
     {[...(document?.items ?? [])].reverse().map(item => <article key={item.id} className="compliance-feedback__item">
-      <div className="compliance-feedback__meta"><strong>{item.active ? "신규 원고 반영" : "적용 중지"}</strong><span>{feedbackScopes[item.scope]} · {item.kind === "avoid" ? "사용하지 않을 표현" : "표현·조건 수정"}</span></div>
+      <div className="compliance-feedback__meta"><strong>{item.active ? "신규 원고 반영" : "적용 중지"}</strong><span>{feedbackScopes[item.scope]} · {kindLabels[item.kind]}</span></div>
       <blockquote>{item.excerpt}</blockquote><p>{item.guidance}</p>
       {item.replacement ? <p><strong>권장 표현</strong><br />{item.replacement}</p> : null}
       <small>원고 v{item.contentVersion} 기준 · {new Date(item.updatedAt).toLocaleDateString("ko-KR")} 수정</small>

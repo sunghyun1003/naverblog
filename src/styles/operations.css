@@ -127,7 +127,7 @@
 .home-next-action h2 { font-size: 20px; line-height: 28px; }
 .home-next-action p { margin-top: 4px; color: var(--color-text-secondary); font-size: 13px; line-height: 19px; }
 
-.home-status-grid { border: 1px solid var(--color-border); border-radius: var(--radius-3); display: grid; grid-template-columns: repeat(5, 1fr); margin-top: var(--space-5); overflow: hidden; }
+.home-status-grid { border: 1px solid var(--color-border); border-radius: var(--radius-3); display: grid; grid-template-columns: repeat(4, 1fr); margin-top: var(--space-5); overflow: hidden; }
 .home-status-grid > a { min-width: 0; min-height: 104px; display: flex; align-items: baseline; align-content: center; flex-wrap: wrap; gap: 3px; padding: var(--space-5); text-decoration: none; transition: background-color var(--duration-fast) var(--easing); }
 .home-status-grid > a:hover { background: var(--color-bg-subtle); }
 .home-status-grid > a:not(:last-child) { border-right: 1px solid var(--color-border-subtle); }
@@ -135,7 +135,7 @@
 .home-status-grid strong { font-size: 28px; line-height: 34px; letter-spacing: -0.02em; }
 .home-status-grid span { color: var(--color-text-muted); font-size: 13px; }
 
-.home-overview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
+.home-overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
 .home-card { min-width: 0; min-height: 260px; }
 .home-card > header, .home-recent-section > header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
 .home-text-link { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-secondary); font-size: 12px; font-weight: 700; text-decoration: none; }
@@ -161,9 +161,6 @@
 .home-trend-summary small { display: block; color: var(--color-text-muted); font-size: 11px; }
 .home-trend-summary strong { display: block; margin-top: 5px; overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
 .home-trend-summary p { grid-column: 1 / -1; min-height: 54px; border-radius: var(--radius-2); margin-top: var(--space-2); padding: var(--space-3); overflow: hidden; color: var(--color-text-secondary); background: var(--color-bg-subtle); font-size: 12px; line-height: 18px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.home-publishing-summary { padding-top: var(--space-3); }
-.home-publishing-summary > div { display: grid; align-content: center; min-height: 116px; }
-.home-publishing-summary strong { font-size: 23px; line-height: 31px; }
 
 .analytics-empty { min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); color: var(--color-text-muted); text-align: center; }
 .analytics-empty strong { color: var(--color-text); font-size: 16px; }
@@ -183,8 +180,6 @@
 .home-card-empty { min-height: 112px; display: grid; place-items: center; color: var(--color-text-muted); font-size: 13px; text-align: center; }
 
 @media (max-width: 1180px) {
-  .home-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .home-card:last-child { grid-column: 1 / -1; min-height: 220px; }
 }
 @media (max-width: 767px) {
   .operations-page { min-height: calc(100vh - 64px); padding: var(--space-6) var(--space-4) var(--space-10); }
@@ -221,7 +216,6 @@
   .home-status-grid > a { min-height: 88px; }
   .home-status-grid > a:not(:last-child) { border-right: 0; border-bottom: 1px solid var(--color-border-subtle); }
   .home-status-grid > a:nth-child(odd) { border-right: 1px solid var(--color-border-subtle); }
-  .home-status-grid > a:last-child { grid-column: 1 / -1; }
   .home-overview-grid { grid-template-columns: 1fr; }
   .home-card:last-child { grid-column: auto; }
   .home-card, .home-card:last-child { min-height: auto; }
@@ -255,3 +249,7 @@
   .performance-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .performance-exposure > div { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* 발행 관리 탭 */
+.schedule-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 360px; margin: 0 0 var(--space-4); }
+.schedule-list .published-link + .published-link { margin-left: var(--space-4); }

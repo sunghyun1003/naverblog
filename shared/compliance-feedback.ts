@@ -9,7 +9,8 @@ export interface ComplianceFeedbackInput {
   guidance: string;
   replacement: string;
   scope: FeedbackScope;
-  kind: "wording" | "avoid";
+  /** "style" is a sentence the operator rewrote by hand, not a compliance ruling. */
+  kind: "wording" | "avoid" | "style";
   active: boolean;
 }
 export interface ComplianceFeedback extends ComplianceFeedbackInput {
@@ -28,7 +29,7 @@ export interface ComplianceFeedbackDocument {
 }
 export function suggestFeedbackScope(topic: string): FeedbackScope {
   const text = topic.replace(/\s/g, "");
-  const patterns: Array<[FeedbackScope, RegExp]> = [["driver", /운전자보험/], ["auto", /자동차|원데이|주행거리/],
+  const patterns: Array<[FeedbackScope, RegExp]> = [["driver", /운전자보험/], ["auto", /자동차|원데이|주행거리|마일리지|블랙박스|긴급출동|단기운전자|대인배상|대물배상|무보험차|차량|과실|할증|차[를가]/],
     ["travel", /여행/], ["cancer", /암보험/], ["indemnity", /실손|실비/], ["property", /화재|주택|누수/],
     ["golf", /골프|홀인원/], ["health", /건강보험/], ["life", /생명|종신/]];
   return patterns.find(([, pattern]) => pattern.test(text))?.[0] ?? "general";

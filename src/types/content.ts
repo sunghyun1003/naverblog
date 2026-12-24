@@ -10,10 +10,10 @@ export interface ContentItem {
   number?: number;
   title: string;
   status: ContentStatus;
-  assignee: string;
-  initials: string;
   createdAt?: string;
   updatedAt: string;
+  /** Raw timestamp for sorting; updatedAt is display text. */
+  updatedAtRaw?: string;
   publishAt: string | null;
 }
 

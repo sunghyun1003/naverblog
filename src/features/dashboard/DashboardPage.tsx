@@ -5,7 +5,6 @@ import {
   ChevronRight,
   Clock3,
   FileCheck2,
-  Filter,
   Plus,
   RefreshCw,
   Search,
@@ -52,13 +51,11 @@ export function DashboardPage() {
       : legacyFilterMap[requestedFilter] ?? "all")
     : "all";
   const [query, setQuery] = useState("");
-  const [mineOnly, setMineOnly] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
-  const isFiltered = activeFilter !== "all" || Boolean(query.trim()) || mineOnly;
+  const isFiltered = activeFilter !== "all" || Boolean(query.trim());
   const canMove = !isFiltered && !moving && !bulkDeleting && !refreshing && connectionStatus === "connected";
 
   const deletable = (content: { status: ContentStatus }) =>
@@ -76,10 +73,9 @@ export function DashboardPage() {
     return contents.filter((content) => {
       const matchesStatus = activeFilter === "all" || content.status === activeFilter;
       const matchesQuery = !normalizedQuery || content.title.toLocaleLowerCase("ko").includes(normalizedQuery);
-      const matchesMine = !mineOnly || content.assignee === "carrot";
-      return matchesStatus && matchesQuery && matchesMine;
+      return matchesStatus && matchesQuery;
     });
-  }, [activeFilter, contents, mineOnly, query]);
+  }, [activeFilter, contents, query]);
 
   const selectableContents = useMemo(
     () => filteredContents.filter(deletable),
@@ -103,7 +99,9 @@ export function DashboardPage() {
 
   const readyCount = contents.filter((content) => content.status === "ready").length;
   const scheduledCount = contents.filter((content) => content.status === "scheduled").length;
-  const recentActivities = contents.slice(0, 4).map((content) => ({
+  const recentActivities = [...contents]
+    .sort((left, right) => (right.updatedAtRaw ?? "").localeCompare(left.updatedAtRaw ?? ""))
+    .slice(0, 4).map((content) => ({
     id: content.id,
     title: content.title,
     message: `현재 상태: ${contentStatusLabel[content.status]}`,
@@ -241,25 +239,6 @@ export function DashboardPage() {
                 </Button>
               </div>
             ) : null}
-            <div className="filter-control">
-              <button
-                type="button"
-                className={`icon-button icon-button--bordered ${mineOnly ? "icon-button--selected" : ""}`}
-                aria-label="필터 옵션"
-                aria-expanded={filterOpen}
-                onClick={() => setFilterOpen((current) => !current)}
-              >
-                <Filter size={19} />
-              </button>
-              {filterOpen ? (
-                <div className="filter-popover">
-                  <label>
-                    <input type="checkbox" checked={mineOnly} onChange={(event) => setMineOnly(event.target.checked)} />
-                    내 담당만 보기
-                  </label>
-                </div>
-              ) : null}
-            </div>
           </div>
         </div>
 
@@ -275,7 +254,7 @@ export function DashboardPage() {
                 disabled={!selectableContents.length}
               />
               번호 · 콘텐츠
-            </span><span>상태</span><span>담당자</span><span>생성일 / 수정일 (한국 시간)</span><span>발행 예정</span><span>순서</span><span />
+            </span><span>상태</span><span>생성일 / 수정일 (한국 시간)</span><span>발행 예정</span><span>순서</span><span />
           </div>
           <div className="content-table__body">
             {connectionStatus === "connecting" ? (
@@ -305,10 +284,9 @@ export function DashboardPage() {
                     onChange={(event) => handleSelectionChange(event, () => toggleSelected(content.id))}
                   />
                   <span className="content-row__number" aria-label={content.number ? `원고 ${content.number}번` : "번호 확인 중"}>{content.number ?? "—"}</span>
-                  <span>{content.title}</span>
+                  <span title={content.title}>{content.title}</span>
                 </span>
                 <span><StatusBadge status={content.status} /></span>
-                <span className="assignee"><span className="avatar">{content.initials}</span>{content.assignee}</span>
                 <span className="content-row__meta content-row__dates">
                   <span>생성 {content.createdAt ?? "확인 중"}</span>
                   <small>수정 {content.updatedAt}</small>

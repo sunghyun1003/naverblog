@@ -37,7 +37,7 @@ test("DB가 항목 순서를 바꿔도 V1/V2 전송은 유지하고 실제 변�
 test("제목 중복 없이 원문·3줄 요약·FAQ·링크·안내문과 이미지 순서를 보존", () => {
   const value = payload(); const plan = transferPlan(value);
   assert.equal(plan[0].asset.id, "hero");
-  assert.equal(plan[3].html, '<p>&nbsp;</p><p><span style="font-size:19px"><strong>주요 내용</strong></span></p><p>&nbsp;</p><p><span style="font-size:16px"><strong>중요한 설명</strong></span></p>');
+  assert.equal(plan[3].html, '<p>&nbsp;</p><p><strong><span style="font-size:19px;font-weight:bold">주요 내용</span></strong></p><p>&nbsp;</p><p><span style="font-size:16px"><strong>중요한 설명</strong></span></p>');
   assert.equal(plan[4].asset.id, "visual-01");
   const html = previewHtml(value, plan);
   assert.equal((html.match(/<h1>/g) ?? []).length, 1);
@@ -95,10 +95,12 @@ test("네이버 가독성 서식: 본문 16px·소제목 19px·문장 줄바꿈�
   const plan = transferPlan(value);
   const html = plan.filter(item => item.kind === "html").map(item => item.html).join("");
   assert.match(html, /<span style="font-size:16px">첫 문장입니다\.<br>둘째 문장인가요\?<br>셋째!<\/span>/);
-  assert.match(html, /<span style="font-size:19px"><strong>3줄 요약<\/strong><\/span>/);
+  assert.match(html, /<strong><span style="font-size:19px;font-weight:bold">3줄 요약<\/span><\/strong>/);
   assert.match(html, /<\/ul><p>&nbsp;<\/p>/);
   assert.doesNotMatch(html, /<blockquote|<h[1-6]|font-family|line-height/);
-  assert.match(html, /background-color:#fff1e9"><strong>먼저 답하면<\/strong> 결론입니다\. 이어집니다\./);
+  assert.match(html, /<span style="font-size:16px"><strong>먼저 답하면<\/strong> 결론입니다\. 이어집니다\.<\/span>/);
+  assert.match(html, /<strong><span style="font-size:16px;font-weight:bold;color:#ff5a1f">질문은\?<\/span><\/strong>/);
+  assert.doesNotMatch(html, /background/, "네이버가 배경색을 뒤 문단까지 이어 적용하므로 쓰지 않음");
   assert.match(html, /<a href="https:\/\/example\.com\/a\.b\?x=1">공식 근거<\/a>/);
   for (const item of plan.filter(entry => entry.kind === "html")) assert.doesNotMatch(item.html, /<p>&nbsp;<\/p>$/, "붙여넣기 뒤 Enter와 겹치는 빈 줄 없음");
   const text = html.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, "").replace(/\s+/g, "");

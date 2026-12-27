@@ -24,27 +24,32 @@ const markdown = new Marked({ async: false, gfm: true, breaks: true });
 // paragraphs regressed in SmartEditor and was removed. This keeps one paste
 // per section and only uses sizes SmartEditor offers (16/19px), bold, line
 // breaks and empty lines. Text, order, links and images are unchanged.
+// No background colors: SmartEditor carries the caret's background into every
+// later paste, which shaded whole posts (user report 2026-12-27).
 const BODY_SIZE = 16;
 const HEADING_SIZE = 19;
 const BRAND = "#ff5a1f";
 export const EMPTY_LINE = "<p>&nbsp;</p>";
 const sized = (size, html) => `<span style="font-size:${size}px">${html}</span>`;
+// Bold outside and on the sized span: <span><strong> lost its weight in SmartEditor.
+const bold = (size, html, color = "") => `<strong><span style="font-size:${size}px;font-weight:bold${color && `;color:${color}`}">${html}</span></strong>`;
 // One sentence per line: break after . ? ! followed by a space, never inside a tag.
 const sentenceLines = html => html.replace(/([.?!])\s+(?![^<]*>)(?=\S)/gu, "$1<br>");
 markdown.use({ renderer: {
   heading({ tokens, depth }) {
     const text = this.parser.parseInline(tokens);
     return depth <= 2
-      ? `${EMPTY_LINE}<p>${sized(HEADING_SIZE, `<strong>${text}</strong>`)}</p>${EMPTY_LINE}`
-      : `<p>${sized(BODY_SIZE, `<strong><span style="color:${BRAND}">${text}</span></strong>`)}</p>`;
+      ? `${EMPTY_LINE}<p>${bold(HEADING_SIZE, text)}</p>${EMPTY_LINE}`
+      : `<p>${bold(BODY_SIZE, text, BRAND)}</p>`;
   },
   paragraph({ tokens }) {
     return `<p>${sized(BODY_SIZE, sentenceLines(this.parser.parseInline(tokens)))}</p>${EMPTY_LINE}`;
   },
-  // SmartEditor turns <blockquote> into an italic quotation; keep it a highlighted paragraph.
+  // SmartEditor turns <blockquote> into an italic quotation; keep it a plain paragraph
+  // whose own bold lead-in ("먼저 답하면", "기억할 점") marks it.
   blockquote({ tokens }) {
     const inner = tokens.map(token => token.type === "paragraph" ? this.parser.parseInline(token.tokens) : this.parser.parse([token])).join("<br>");
-    return `<p>${sized(BODY_SIZE, `<span style="background-color:#fff1e9">${inner}</span>`)}</p>${EMPTY_LINE}`;
+    return `<p>${sized(BODY_SIZE, inner)}</p>${EMPTY_LINE}`;
   },
   listitem({ tokens }) {
     const inline = tokens.map(token => token.tokens ? this.parser.parseInline(token.tokens) : escapeHtml(token.raw ?? "")).join("");
